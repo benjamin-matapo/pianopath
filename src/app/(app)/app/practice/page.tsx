@@ -79,7 +79,7 @@ export default function PracticePage() {
 
       {micEnabled && (
         <MicrophoneListener
-          onNoteDetected={(note) => console.log("Detected:", note)}
+          onNoteDetected={() => {}}
           className=""
         />
       )}

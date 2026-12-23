@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 
 import type { PianoKeyboardProps } from "./PianoKeyboard";
+import { PianoErrorBoundary } from "./PianoErrorBoundary";
 
 const PianoKeyboardInner = dynamic(
   () => import("./PianoKeyboard").then((mod) => ({ default: mod.PianoKeyboard })),
@@ -18,5 +19,9 @@ const PianoKeyboardInner = dynamic(
 );
 
 export function DynamicPianoKeyboard(props: PianoKeyboardProps) {
-  return <PianoKeyboardInner {...props} />;
+  return (
+    <PianoErrorBoundary>
+      <PianoKeyboardInner {...props} />
+    </PianoErrorBoundary>
+  );
 }

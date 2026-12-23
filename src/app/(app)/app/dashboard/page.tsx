@@ -65,10 +65,7 @@ function generateHeatmapData(): { label: string; active: boolean; intensity: num
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const dayOfWeek = d.getDay();
-    const active = i < 3 || (i === 3 && new Date().getHours() > 12);
-    const intensity = active ? (dayOfWeek === 0 || dayOfWeek === 6 ? 0.7 : 0.5) : 0;
-    result.push({ label: i === 0 ? "Today" : getDayLabel(d), active, intensity });
+    result.push({ label: i === 0 ? "Today" : getDayLabel(d), active: false, intensity: 0 });
   }
   return result;
 }
@@ -104,10 +101,16 @@ function StatCard({ icon: Icon, label, value, accent }: {
   );
 }
 
-function ModuleCard({ mod, index }: { mod: ModuleWithLessons; index: number }) {
+function ModuleCard({ mod }: { mod: ModuleWithLessons }) {
   const Icon = MODULE_ICONS[mod.icon_name] ?? BookOpen;
   const gradient = MODULE_GRADIENTS[mod.id] ?? "from-zinc-500/20 to-zinc-600/5";
-  const progress = Math.floor(((index + 1) * 17 + mod.lessons.length * 3) % 60);
+  const lessonProgress = useProgressStore((state) => state.lessonProgress);
+  const completed = mod.lessons.filter(
+    (lesson) => lessonProgress[lesson.slug] === "completed",
+  ).length;
+  const progress = mod.lessons.length === 0
+    ? 0
+    : Math.round((completed / mod.lessons.length) * 100);
 
   return (
     <motion.a
@@ -121,7 +124,7 @@ function ModuleCard({ mod, index }: { mod: ModuleWithLessons; index: number }) {
           <Icon className="h-4 w-4 text-zinc-300" />
         </div>
         <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
-          Module {index + 1}
+          Module {mod.order_index + 1}
         </span>
       </div>
       <h3 className="mt-3 text-sm font-semibold text-white">{mod.title}</h3>
@@ -136,7 +139,7 @@ function ModuleCard({ mod, index }: { mod: ModuleWithLessons; index: number }) {
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: mod.order_index * 0.1, ease: "easeOut" }}
             className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400"
           />
         </div>
@@ -153,6 +156,7 @@ export default function DashboardPage() {
   const currentStreak = useProgressStore((s) => s.currentStreak);
   const lessonProgress = useProgressStore((s) => s.lessonProgress);
   const heatmap = useMemo(() => generateHeatmapData(), []);
+  const practiceMinutes = useProgressStore((state) => state.practiceMinutes);
   const isGuest = !user;
   const displayName = user?.displayName ?? user?.email?.split("@")[0] ?? "Pianist";
 
@@ -218,8 +222,8 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Flame} label="Current Streak" value={isGuest ? `${currentStreak} day` : `${currentStreak} days`} accent="from-orange-500/10 to-orange-600/5" />
         <StatCard icon={Star} label="Lessons Done" value={Object.values(lessonProgress).filter((s) => s === "completed").length} accent="from-amber-500/10 to-amber-600/5" />
-        <StatCard icon={Award} label="Achievements" value={3} accent="from-indigo-500/10 to-indigo-600/5" />
-        <StatCard icon={Music} label="Minutes Today" value={18} accent="from-emerald-500/10 to-emerald-600/5" />
+        <StatCard icon={Award} label="Achievements" value={0} accent="from-indigo-500/10 to-indigo-600/5" />
+        <StatCard icon={Music} label="Minutes Practiced" value={practiceMinutes} accent="from-emerald-500/10 to-emerald-600/5" />
       </div>
 
       <motion.div variants={itemVariants}>
@@ -233,8 +237,8 @@ export default function DashboardPage() {
           </a>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {CURRICULUM.map((mod, i) => (
-            <ModuleCard key={mod.id} mod={mod} index={i} />
+          {CURRICULUM.map((mod) => (
+            <ModuleCard key={mod.id} mod={mod} />
           ))}
         </div>
       </motion.div>
@@ -242,7 +246,7 @@ export default function DashboardPage() {
       <motion.div variants={itemVariants} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-white">This Week</h2>
-          <span className="text-xs text-zinc-600">5 of 7 days active</span>
+          <span className="text-xs text-zinc-600">0 of 7 days active</span>
         </div>
         <div className="flex items-end justify-between gap-2">
           {heatmap.map((day) => (
