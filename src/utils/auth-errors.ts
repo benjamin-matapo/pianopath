@@ -1,4 +1,13 @@
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  "auth/invalid-credential": "Incorrect email or password. Please try again.",
+  "auth/wrong-password": "Incorrect email or password. Please try again.",
+  "auth/user-not-found": "No account found for this email.",
+  "auth/email-already-in-use": "An account with this email already exists. Try signing in instead.",
+  "auth/weak-password": "Password must be at least 6 characters long.",
+  "auth/popup-closed-by-user": "Google sign-in was cancelled.",
+  "auth/popup-blocked": "Allow popups and try Google sign-in again.",
+  "auth/network-request-failed": "Network unavailable. Check your connection and try again.",
+  "auth/too-many-requests": "Too many attempts. Please wait and try again.",
   invalid_credentials: "Incorrect email or password. Please try again.",
   invalid_grant: "Incorrect email or password. Please try again.",
   email_not_confirmed:
@@ -47,6 +56,10 @@ export function getAuthErrorMessage(error: unknown, fallback?: string): string {
   }
 
   if (typeof error === "object" && error !== null && "message" in error) {
+    if ("code" in error && typeof error.code === "string") {
+      const codeMessage = AUTH_ERROR_MESSAGES[error.code];
+      if (codeMessage) return codeMessage;
+    }
     return getAuthErrorMessage(String(error.message), fallback);
   }
 

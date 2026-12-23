@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
-import { createClient } from "@/lib/supabase/client";
 import { getAuthErrorMessage } from "@/utils/auth-errors";
+import { useUser } from "@/hooks/useUser";
 
 const formVariants = {
   hidden: { opacity: 0 },
@@ -29,48 +29,27 @@ const itemVariants = {
 
 export function RegisterForm() {
   const router = useRouter();
+  const { signUp, signInGoogle } = useUser();
 
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleRegister(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSuccess(null);
     setLoading(true);
 
-    const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/app/dashboard")}`;
-
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { display_name: displayName.trim() },
-        emailRedirectTo: redirectTo,
-      },
-    });
-
-    if (signUpError) {
-      setError(getAuthErrorMessage(signUpError));
-      setLoading(false);
-      return;
-    }
-
-    if (data.session) {
+    try {
+      await signUp(email, password, displayName);
       router.push("/app/dashboard");
       router.refresh();
-      return;
+    } catch (signUpError) {
+      setError(getAuthErrorMessage(signUpError));
+      setLoading(false);
     }
-
-    setSuccess(
-      "Check your email for a confirmation link to activate your account.",
-    );
-    setLoading(false);
   }
 
   return (
@@ -86,6 +65,14 @@ export function RegisterForm() {
           >
             Sign in
           </Link>
+          <span className="mt-2 block">
+            <Link
+              href="/app/dashboard"
+              className="inline-flex min-h-11 items-center font-medium text-zinc-300 transition-colors hover:text-white"
+            >
+              Continue as guest
+            </Link>
+          </span>
         </>
       }
     >
@@ -103,16 +90,6 @@ export function RegisterForm() {
             className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300"
           >
             {error}
-          </motion.div>
-        )}
-
-        {success && (
-          <motion.div
-            variants={itemVariants}
-            role="status"
-            className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
-          >
-            {success}
           </motion.div>
         )}
 
@@ -188,6 +165,26 @@ export function RegisterForm() {
           ) : (
             "Create account"
           )}
+        </motion.button>
+        <motion.button
+          variants={itemVariants}
+          type="button"
+          onClick={async () => {
+            setError(null);
+            setLoading(true);
+            try {
+              await signInGoogle();
+              router.push("/app/dashboard");
+              router.refresh();
+            } catch (googleError) {
+              setError(getAuthErrorMessage(googleError));
+              setLoading(false);
+            }
+          }}
+          disabled={loading}
+          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/20 disabled:opacity-60"
+        >
+          Continue with Google
         </motion.button>
       </motion.form>
     </AuthLayout>
