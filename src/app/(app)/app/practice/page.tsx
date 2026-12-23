@@ -37,7 +37,7 @@ export default function PracticePage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {SCALES.map((s) => (
           <button
             key={s.label}
@@ -46,7 +46,7 @@ export default function PracticePage() {
                 prev === s.notes ? [] : s.notes,
               )
             }
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+            className={`flex min-h-11 items-center justify-center rounded-xl border px-3 py-2 text-xs font-medium transition ${
               JSON.stringify(highlightedNotes) === JSON.stringify(s.notes)
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
                 : "border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
@@ -55,7 +55,7 @@ export default function PracticePage() {
             {s.label}
           </button>
         ))}
-        <span className="px-2 text-zinc-700 text-xs self-center">|</span>
+        <span className="hidden px-2 text-zinc-700 text-xs self-center sm:inline">|</span>
         {CHORDS.map((c) => (
           <button
             key={c.label}
@@ -64,7 +64,7 @@ export default function PracticePage() {
                 prev === c.notes ? [] : c.notes,
               )
             }
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+            className={`flex min-h-11 items-center justify-center rounded-xl border px-3 py-2 text-xs font-medium transition ${
               JSON.stringify(highlightedNotes) === JSON.stringify(c.notes)
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
                 : "border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
@@ -85,7 +85,7 @@ export default function PracticePage() {
       {!micEnabled && (
         <button
           onClick={() => setMicEnabled(true)}
-          className="rounded-xl border border-zinc-700 py-3 text-sm text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-300"
+          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-zinc-700 px-4 py-3 text-sm text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-300"
         >
           Enable Mic for Real-Time Feedback
         </button>

@@ -82,7 +82,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-medium text-amber-400/90 transition-colors hover:text-amber-300"
+            className="inline-flex min-h-11 items-center font-medium text-amber-400/90 transition-colors hover:text-amber-300"
           >
             Sign in
           </Link>
@@ -132,7 +132,7 @@ export function RegisterForm() {
             onChange={(event) => setDisplayName(event.target.value)}
             disabled={loading}
             placeholder="Your name"
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
           />
         </motion.div>
 
@@ -149,7 +149,7 @@ export function RegisterForm() {
             onChange={(event) => setEmail(event.target.value)}
             disabled={loading}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
           />
         </motion.div>
 
@@ -170,7 +170,7 @@ export function RegisterForm() {
             onChange={(event) => setPassword(event.target.value)}
             disabled={loading}
             placeholder="At least 6 characters"
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 disabled:opacity-50"
           />
         </motion.div>
 
@@ -178,7 +178,7 @@ export function RegisterForm() {
           variants={itemVariants}
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:from-amber-400 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:from-amber-400 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? (
             <>
