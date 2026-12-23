@@ -27,6 +27,7 @@ interface ProgressState {
   setLessonNote: (lessonSlug: string, note: string) => void;
   linkGuestProgress: (uid: string) => Promise<void>;
   syncToFirebase: (uid: string) => Promise<void>;
+  clearLocalProgress: () => void;
 }
 
 function mergeChecklist(
@@ -167,6 +168,17 @@ export const useProgressStore = create<ProgressState>()(
           notes: state.notes,
         });
       },
+
+      clearLocalProgress: () =>
+        set({
+          lessonProgress: {},
+          xpPoints: 0,
+          currentStreak: 0,
+          lastActive: null,
+          practiceMinutes: 0,
+          taskChecklists: {},
+          notes: {},
+        }),
     }),
     { name: "pianopath-progress" },
   ),

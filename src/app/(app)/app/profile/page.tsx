@@ -1,17 +1,46 @@
 "use client";
 
-import { LogIn, LogOut } from "lucide-react";
+import { Download, LogIn, LogOut, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { useUser } from "@/hooks/useUser";
 import { useProgressStore } from "@/store/progress-store";
 
 export default function ProfilePage() {
   const { user, signOut } = useUser();
+  const [status, setStatus] = useState<string | null>(null);
   const practiceMinutes = useProgressStore((state) => state.practiceMinutes);
+  const clearLocalProgress = useProgressStore((state) => state.clearLocalProgress);
   const completedLessons = useProgressStore((state) =>
     Object.values(state.lessonProgress).filter((status) => status === "completed").length,
   );
+  const lessonProgress = useProgressStore((state) => state.lessonProgress);
+  const taskChecklists = useProgressStore((state) => state.taskChecklists);
+  const notes = useProgressStore((state) => state.notes);
+  const xpPoints = useProgressStore((state) => state.xpPoints);
+
+  function exportProgress() {
+    const payload = JSON.stringify(
+      { lessonProgress, taskChecklists, notes, practiceMinutes, xpPoints },
+      null,
+      2,
+    );
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "pianopath-progress.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setStatus("Progress exported.");
+  }
+
+  function clearProgress() {
+    if (!window.confirm("Clear all progress saved on this device?")) return;
+    clearLocalProgress();
+    setStatus("Local progress cleared.");
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col p-4 sm:p-8">
@@ -55,8 +84,27 @@ export default function ProfilePage() {
               <LogIn className="h-4 w-4" />
               Sign in to sync
             </Link>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={exportProgress}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-300"
+              >
+                <Download className="h-4 w-4" />
+                Export progress
+              </button>
+              <button
+                type="button"
+                onClick={clearProgress}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-500/30 px-4 text-sm text-red-300"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear local progress
+              </button>
+            </div>
           </>
         )}
+        {status && <p role="status" className="mt-4 text-sm text-emerald-400">{status}</p>}
       </div>
     </main>
   );

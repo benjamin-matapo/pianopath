@@ -30,13 +30,13 @@ export default function Home() {
             href="/app/dashboard"
             className="flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:from-amber-400 hover:to-amber-500"
           >
-            Get Started
+            Start learning (guest)
           </Link>
           <Link
-            href="/register"
+            href="/login"
             className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-6 py-3 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07]"
           >
-            Create Account
+            Sign in
           </Link>
         </div>
         <Link
