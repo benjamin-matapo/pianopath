@@ -1,10 +1,18 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
-import { usePiano } from "@/hooks/usePiano";
 import { NoteDisplay } from "@/components/piano/NoteDisplay";
+import { usePiano } from "@/hooks/usePiano";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -28,13 +36,13 @@ export interface PianoKeyboardProps {
 
 function generateNotes(startOctave: number, octaves: number): Note[] {
   const notes: Note[] = [];
-  for (let o = startOctave; o < startOctave + octaves; o++) {
+  for (let octave = startOctave; octave < startOctave + octaves; octave++) {
     for (const name of NOTE_NAMES) {
       notes.push({
         name,
-        octave: o,
+        octave,
         isBlack: name.includes("#"),
-        fullName: `${name}${o}`,
+        fullName: `${name}${octave}`,
       });
     }
   }
@@ -43,29 +51,19 @@ function generateNotes(startOctave: number, octaves: number): Note[] {
 
 function buildKeyToNoteMap(notes: Note[]): Record<string, string> {
   const map: Record<string, string> = {};
-  const whiteNoteIndex: Record<number, string> = {};
-  let whiteIdx = 0;
+  const whiteNotes = notes.filter((note) => !note.isBlack);
 
-  for (const note of notes) {
-    if (!note.isBlack) {
-      whiteNoteIndex[whiteIdx] = note.fullName;
-      whiteIdx++;
-    }
-  }
-
-  WHITE_KEYBOARD_KEYS.forEach((key, i) => {
-    if (whiteNoteIndex[i]) {
-      map[key] = whiteNoteIndex[i];
+  WHITE_KEYBOARD_KEYS.forEach((key, index) => {
+    if (whiteNotes[index]) {
+      map[key] = whiteNotes[index].fullName;
     }
   });
 
-  let blackIdx = 0;
+  let blackIndex = 0;
   for (const note of notes) {
-    if (note.isBlack) {
-      if (BLACK_KEYBOARD_KEYS[blackIdx]) {
-        map[BLACK_KEYBOARD_KEYS[blackIdx]] = note.fullName;
-        blackIdx++;
-      }
+    if (note.isBlack && BLACK_KEYBOARD_KEYS[blackIndex]) {
+      map[BLACK_KEYBOARD_KEYS[blackIndex]] = note.fullName;
+      blackIndex++;
     }
   }
 
@@ -88,18 +86,17 @@ export function PianoKeyboard({
   const isNotePlaying = pressedNotes.size > 0;
 
   const notes = useMemo(() => generateNotes(startOctave, octaves), [startOctave, octaves]);
-  const whiteKeys = useMemo(() => notes.filter((n) => !n.isBlack), [notes]);
-  const blackKeys = useMemo(() => notes.filter((n) => n.isBlack), [notes]);
+  const whiteKeys = useMemo(() => notes.filter((note) => !note.isBlack), [notes]);
+  const blackKeys = useMemo(() => notes.filter((note) => note.isBlack), [notes]);
   const keyToNote = useMemo(() => buildKeyToNoteMap(notes), [notes]);
-
   const totalWhiteKeys = whiteKeys.length;
 
   const getBlackKeyLeft = useCallback(
     (note: Note): string => {
-      const whiteKeyIndex = notes.indexOf(note);
-      const precedingWhiteCount = notes.slice(0, whiteKeyIndex).filter((n) => !n.isBlack).length;
-      const percent = (precedingWhiteCount + 0.7) * (100 / totalWhiteKeys);
-      return `${percent}%`;
+      const precedingWhiteCount = notes
+        .slice(0, notes.indexOf(note))
+        .filter((candidate) => !candidate.isBlack).length;
+      return `${(precedingWhiteCount / totalWhiteKeys) * 100}%`;
     },
     [notes, totalWhiteKeys],
   );
@@ -142,16 +139,16 @@ export function PianoKeyboard({
   );
 
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.repeat) return;
-      const note = keyToNote[e.key.toLowerCase()];
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.repeat) return;
+      const note = keyToNote[event.key.toLowerCase()];
       if (note && !pressedNotesRef.current.has(note)) {
         handleNoteOn(note);
       }
     }
 
-    function handleKeyUp(e: KeyboardEvent) {
-      const note = keyToNote[e.key.toLowerCase()];
+    function handleKeyUp(event: KeyboardEvent) {
+      const note = keyToNote[event.key.toLowerCase()];
       if (note) {
         handleNoteOff(note);
       }
@@ -165,46 +162,139 @@ export function PianoKeyboard({
     };
   }, [keyToNote, handleNoteOn, handleNoteOff]);
 
+  useEffect(() => {
+    return () => {
+      if (clearNoteTimerRef.current) {
+        clearTimeout(clearNoteTimerRef.current);
+      }
+    };
+  }, []);
+
+  const bindPointerEvents = (fullName: string) => ({
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      handleNoteOn(fullName);
+    },
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      handleNoteOff(fullName);
+    },
+    onPointerLeave: () => {
+      if (pressedNotesRef.current.has(fullName)) {
+        handleNoteOff(fullName);
+      }
+    },
+    onPointerCancel: () => handleNoteOff(fullName),
+    onContextMenu: (event: MouseEvent<HTMLButtonElement>) => event.preventDefault(),
+  });
+
   return (
     <div className="relative select-none space-y-3" role="region" aria-label="Piano keyboard">
       <NoteDisplay currentNote={currentNote} isNotePlaying={isNotePlaying} />
-      <div className="overflow-x-auto pb-2" style={{ touchAction: "manipulation" }}>
-        <div className="relative flex min-w-[560px]">
+
+      <div className="md:hidden">
+        <div
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns:
+              octaves === 1 ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
+            touchAction: "manipulation",
+          }}
+        >
+          {Array.from({ length: octaves }, (_, index) => startOctave + index).map((octave) => (
+            <div key={octave} className="min-w-0" aria-label={`Octave ${octave}`}>
+              {notes
+                .filter((note) => note.octave === octave)
+                .map((key) => {
+                  const isPressed = pressedNotes.has(key.fullName);
+                  const isHighlighted = highlightedNotes?.includes(key.fullName) ?? false;
+                  const isActive = activeNotes?.includes(key.fullName) ?? false;
+
+                  return (
+                    <div
+                      key={key.fullName}
+                      className="relative h-11 w-full border-b border-zinc-300 last:border-b-0"
+                    >
+                      {key.isBlack ? (
+                        <motion.button
+                          type="button"
+                          aria-label={key.fullName}
+                          className="absolute right-1 z-10 h-11 w-[48%] cursor-pointer rounded-md"
+                          {...bindPointerEvents(key.fullName)}
+                          animate={{
+                            x: isPressed ? 2 : 0,
+                            backgroundColor: isPressed
+                              ? "#9333ea"
+                              : isActive
+                                ? "#a78bfa"
+                                : "#18181b",
+                          }}
+                          transition={{ duration: 0.1, ease: "easeOut" }}
+                          style={{
+                            boxShadow: isHighlighted
+                              ? "0 0 0 2px #22c55e, 0 0 10px rgba(34,197,94,0.5)"
+                              : "0 3px 5px rgba(0,0,0,0.35)",
+                          }}
+                        >
+                          <span className="pointer-events-none text-xs font-semibold text-white">
+                            {key.fullName}
+                          </span>
+                        </motion.button>
+                      ) : (
+                        <motion.button
+                          type="button"
+                          aria-label={key.fullName}
+                          className="absolute inset-0 h-11 w-full cursor-pointer rounded-sm text-left"
+                          {...bindPointerEvents(key.fullName)}
+                          animate={{
+                            x: isPressed ? 2 : 0,
+                            backgroundColor: isPressed
+                              ? "#6366f1"
+                              : isActive
+                                ? "#a5b4fc"
+                                : "#f4f4f5",
+                          }}
+                          transition={{ duration: 0.1, ease: "easeOut" }}
+                          style={{
+                            border: "1px solid #d4d4d8",
+                            boxShadow: isHighlighted
+                              ? "inset 0 0 0 2px #22c55e, 0 0 10px rgba(34,197,94,0.45)"
+                              : "inset 0 -2px 3px rgba(0,0,0,0.08)",
+                          }}
+                        >
+                          <span className="pointer-events-none px-2 text-xs font-semibold text-zinc-700">
+                            {key.fullName}
+                          </span>
+                        </motion.button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="hidden md:block" style={{ touchAction: "manipulation" }}>
+        <div className="relative flex h-[180px] w-full">
           {whiteKeys.map((key) => {
             const isPressed = pressedNotes.has(key.fullName);
             const isHighlighted = highlightedNotes?.includes(key.fullName) ?? false;
             const isActive = activeNotes?.includes(key.fullName) ?? false;
 
             return (
-              <motion.div
+              <motion.button
+                type="button"
+                aria-label={key.fullName}
                 key={key.fullName}
-                className="relative flex-1 cursor-pointer"
-                onMouseDown={() => handleNoteOn(key.fullName)}
-                onMouseUp={() => handleNoteOff(key.fullName)}
-                onMouseLeave={() => {
-                  if (pressedNotesRef.current.has(key.fullName)) {
-                    handleNoteOff(key.fullName);
-                  }
-                }}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  handleNoteOn(key.fullName);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  handleNoteOff(key.fullName);
-                }}
-                onTouchCancel={(e) => {
-                  e.preventDefault();
-                  handleNoteOff(key.fullName);
-                }}
+                className="relative min-w-0 flex-1 cursor-pointer"
+                {...bindPointerEvents(key.fullName)}
                 animate={{
                   y: isPressed ? 2 : 0,
                   backgroundColor: isPressed ? "#6366f1" : isActive ? "#a5b4fc" : "#f4f4f5",
                 }}
                 transition={{ duration: 0.1, ease: "easeOut" }}
                 style={{
-                  height: 180,
                   border: "1px solid #d4d4d8",
                   borderBottomLeftRadius: 6,
                   borderBottomRightRadius: 6,
@@ -212,57 +302,50 @@ export function PianoKeyboard({
                     ? "inset 0 0 0 2px #22c55e, 0 0 12px rgba(34,197,94,0.5)"
                     : "inset 0 -2px 4px rgba(0,0,0,0.1)",
                 }}
-              />
+              >
+                <span className="pointer-events-none absolute inset-x-0 bottom-2 text-xs font-medium text-zinc-500">
+                  {key.fullName}
+                </span>
+              </motion.button>
+            );
+          })}
+
+          {blackKeys.map((key) => {
+            const isPressed = pressedNotes.has(key.fullName);
+            const isHighlighted = highlightedNotes?.includes(key.fullName) ?? false;
+            const isActive = activeNotes?.includes(key.fullName) ?? false;
+
+            return (
+              <motion.button
+                type="button"
+                aria-label={key.fullName}
+                key={key.fullName}
+                className="absolute z-10 cursor-pointer"
+                {...bindPointerEvents(key.fullName)}
+                style={{
+                  left: getBlackKeyLeft(key),
+                  transform: "translateX(-50%)",
+                  width: `${(100 / totalWhiteKeys) * 0.62}%`,
+                  height: 108,
+                  borderBottomLeftRadius: 4,
+                  borderBottomRightRadius: 4,
+                  boxShadow: isHighlighted
+                    ? "0 0 0 2px #22c55e, 0 0 12px rgba(34,197,94,0.5)"
+                    : "0 3px 6px rgba(0,0,0,0.3)",
+                }}
+                animate={{
+                  y: isPressed ? 2 : 0,
+                  backgroundColor: isPressed ? "#9333ea" : isActive ? "#a78bfa" : "#18181b",
+                }}
+                transition={{ duration: 0.1, ease: "easeOut" }}
+              >
+                <span className="pointer-events-none text-xs font-medium text-white/80">
+                  {key.fullName}
+                </span>
+              </motion.button>
             );
           })}
         </div>
-
-        {blackKeys.map((key) => {
-          const isPressed = pressedNotes.has(key.fullName);
-          const isHighlighted = highlightedNotes?.includes(key.fullName) ?? false;
-          const isActive = activeNotes?.includes(key.fullName) ?? false;
-
-          return (
-            <motion.div
-              key={key.fullName}
-              className="absolute z-10 cursor-pointer"
-              style={{
-                left: getBlackKeyLeft(key),
-                width: `calc((100% - ${totalWhiteKeys - 1}px) / ${totalWhiteKeys} * 0.6)`,
-                height: 108,
-                borderBottomLeftRadius: 4,
-                borderBottomRightRadius: 4,
-                boxShadow: isHighlighted
-                  ? "0 0 0 2px #22c55e, 0 0 12px rgba(34,197,94,0.5)"
-                  : "0 3px 6px rgba(0,0,0,0.3)",
-              }}
-              onMouseDown={() => handleNoteOn(key.fullName)}
-              onMouseUp={() => handleNoteOff(key.fullName)}
-              onMouseLeave={() => {
-                if (pressedNotesRef.current.has(key.fullName)) {
-                  handleNoteOff(key.fullName);
-                }
-              }}
-              onTouchStart={(e) => {
-                e.preventDefault();
-                handleNoteOn(key.fullName);
-              }}
-              onTouchEnd={(e) => {
-                e.preventDefault();
-                handleNoteOff(key.fullName);
-              }}
-              onTouchCancel={(e) => {
-                e.preventDefault();
-                handleNoteOff(key.fullName);
-              }}
-              animate={{
-                y: isPressed ? 2 : 0,
-                backgroundColor: isPressed ? "#9333ea" : isActive ? "#a78bfa" : "#18181b",
-              }}
-              transition={{ duration: 0.1, ease: "easeOut" }}
-            />
-          );
-        })}
       </div>
 
       {!isLoaded && (
