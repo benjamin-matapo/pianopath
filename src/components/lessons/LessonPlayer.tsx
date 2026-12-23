@@ -2,12 +2,14 @@
 
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, Music, Target } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { MicrophoneListener } from "@/components/piano/MicrophoneListener";
 import { PianoKeyboard } from "@/components/piano/PianoKeyboard";
+import { useUser } from "@/hooks/useUser";
 import { getLessonBySlug } from "@/lib/curriculum/curriculum-data";
 import type { InteractiveSection, LessonSection, SongSection } from "@/lib/curriculum/curriculum-data";
+import { useProgressStore } from "@/store/progress-store";
 
 interface LessonPlayerProps {
   slug: string;
@@ -15,12 +17,21 @@ interface LessonPlayerProps {
 
 export function LessonPlayer({ slug }: LessonPlayerProps) {
   const lesson = useMemo(() => getLessonBySlug(slug), [slug]);
+  const { isGuest } = useUser();
+  const startLesson = useProgressStore((state) => state.startLesson);
+  const completeLesson = useProgressStore((state) => state.completeLesson);
+  const lessonProgress = useProgressStore((state) => state.lessonProgress);
+  const [showSavePrompt, setShowSavePrompt] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
   const [completedSections, setCompletedSections] = useState<Set<number>>(new Set());
   const [micEnabled, setMicEnabled] = useState(false);
   const [activeNotes, setActiveNotes] = useState<string[]>([]);
   const [highlightedNotes, setHighlightedNotes] = useState<string[]>([]);
   const targetNotesRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (lesson) startLesson(lesson.slug);
+  }, [lesson, startLesson]);
 
   if (!lesson) {
     return (
@@ -39,12 +50,7 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
       </div>
     );
   }
-
-  function handleNext() {
-    if (currentSection < sections.length - 1) {
-      setCurrentSection((p) => p + 1);
-    }
-  }
+  const lessonSlug = lesson.slug;
 
   function handlePrev() {
     if (currentSection > 0) {
@@ -54,6 +60,24 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
 
   function handleSectionComplete() {
     setCompletedSections((prev) => new Set(prev).add(currentSection));
+  }
+
+  function handleFinish() {
+    if (currentSection < sections.length - 1) {
+      setCurrentSection((previous) => previous + 1);
+      return;
+    }
+
+    completeLesson(lessonSlug);
+    if (isGuest) {
+      const dismissed = window.localStorage.getItem("pianopath-save-prompt-dismissed");
+      const completedBefore = Object.values(lessonProgress).filter(
+        (status) => status === "completed",
+      ).length;
+      if (!dismissed && completedBefore === 0) {
+        setShowSavePrompt(true);
+      }
+    }
   }
 
   return (
@@ -90,6 +114,7 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
       </div>
 
       <SectionRenderer
+        lessonSlug={lesson.slug}
         section={section}
         highlightedNotes={highlightedNotes}
         setHighlightedNotes={setHighlightedNotes}
@@ -100,6 +125,40 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
         setMicEnabled={setMicEnabled}
         onComplete={handleSectionComplete}
       />
+
+      {showSavePrompt && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.08] p-4 sm:flex-row sm:items-center sm:justify-between"
+          role="status"
+        >
+          <div>
+            <p className="text-sm font-semibold text-amber-300">Save your progress</p>
+            <p className="mt-1 text-xs text-zinc-400">
+              Create an account to keep your completed lessons across devices.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                window.localStorage.setItem("pianopath-save-prompt-dismissed", "true");
+                setShowSavePrompt(false);
+              }}
+              className="min-h-11 rounded-xl px-3 text-sm text-zinc-400"
+            >
+              Not now
+            </button>
+            <a
+              href="/register"
+              className="flex min-h-11 items-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-zinc-950"
+            >
+              Create account
+            </a>
+          </div>
+        </motion.div>
+      )}
 
       <div className="flex justify-between gap-3">
         <button
@@ -122,7 +181,7 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
         )}
 
         <button
-          onClick={handleNext}
+          onClick={handleFinish}
           disabled={currentSection === sections.length - 1}
           className="min-h-11 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40 sm:px-6"
         >
@@ -133,7 +192,91 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
   );
 }
 
+function renderInlineLinks(text: string): ReactNode[] {
+  const linkPattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = linkPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    nodes.push(
+      <a
+        key={`${match[2]}-${match.index}`}
+        href={match[2]}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-amber-400 underline decoration-amber-400/40 underline-offset-4"
+      >
+        {match[1]}
+      </a>,
+    );
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes;
+}
+
+function TheoryBody({
+  body,
+  lessonSlug,
+}: {
+  body: string;
+  lessonSlug: string;
+}) {
+  const checklist = useProgressStore((state) => state.taskChecklists[lessonSlug] ?? []);
+  const setTaskChecklist = useProgressStore((state) => state.setTaskChecklist);
+  const isDayPlan = body.includes("Complete this 20-minute practice block:");
+
+  return (
+    <div className="space-y-3 leading-relaxed text-zinc-300">
+      {body.split(/\n\n+/).map((paragraph, index) => {
+        const lines = paragraph.split("\n");
+        return (
+          <div key={`${index}-${paragraph.slice(0, 20)}`}>
+            {lines.map((line, lineIndex) => {
+              if (isDayPlan && line.startsWith("- ") && !line.includes("](")) {
+                const taskIndex = lines
+                  .slice(0, lineIndex)
+                  .filter((candidate) => candidate.startsWith("- ")).length;
+                return (
+                  <label
+                    key={`${lineIndex}-${line.slice(0, 20)}`}
+                    className="flex min-h-11 items-start gap-3 rounded-lg px-1 py-2"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checklist[taskIndex] ?? false}
+                      onChange={(event) => {
+                        const next = [...checklist];
+                        while (next.length <= taskIndex) next.push(false);
+                        next[taskIndex] = event.target.checked;
+                        setTaskChecklist(lessonSlug, next);
+                      }}
+                      className="mt-1 h-5 w-5 shrink-0 accent-amber-500"
+                    />
+                    <span>{renderInlineLinks(line.slice(2))}</span>
+                  </label>
+                );
+              }
+              return (
+                <p key={`${lineIndex}-${line.slice(0, 20)}`}>
+                  {renderInlineLinks(line)}
+                  {lineIndex < lines.length - 1 && <br />}
+                </p>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SectionRenderer({
+  lessonSlug,
   section,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   highlightedNotes,
@@ -145,6 +288,7 @@ function SectionRenderer({
   setMicEnabled,
   onComplete,
 }: {
+  lessonSlug: string;
   section: LessonSection;
   highlightedNotes: string[];
   setHighlightedNotes: (notes: string[]) => void;
@@ -184,7 +328,7 @@ function SectionRenderer({
         className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6"
       >
         <h2 className="text-lg font-semibold text-white">{section.title}</h2>
-        <p className="leading-relaxed text-zinc-300">{section.body}</p>
+        <TheoryBody body={section.body} lessonSlug={lessonSlug} />
         {section.imageHint && (
           <div className="flex items-center justify-center rounded-xl bg-zinc-800/50 py-12">
             <Music className="h-8 w-8 text-zinc-600" />

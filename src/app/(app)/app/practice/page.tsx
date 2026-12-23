@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { MicrophoneListener } from "@/components/piano/MicrophoneListener";
 import { PianoKeyboard } from "@/components/piano/PianoKeyboard";
+import { useProgressStore } from "@/store/progress-store";
 
 const SCALES = [
   { label: "C Major", notes: ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"] },
@@ -23,6 +24,7 @@ const CHORDS = [
 export default function PracticePage() {
   const [highlightedNotes, setHighlightedNotes] = useState<string[]>([]);
   const [micEnabled, setMicEnabled] = useState(false);
+  const addXp = useProgressStore((state) => state.addXp);
 
   return (
     <motion.div
@@ -91,7 +93,10 @@ export default function PracticePage() {
         </button>
       )}
 
-      <PianoKeyboard highlightedNotes={highlightedNotes} />
+      <PianoKeyboard
+        highlightedNotes={highlightedNotes}
+        onNotePlay={() => addXp(1)}
+      />
     </motion.div>
   );
 }

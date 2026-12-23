@@ -148,7 +148,7 @@ function ModuleCard({ mod, index }: { mod: ModuleWithLessons; index: number }) {
 }
 
 export default function DashboardPage() {
-  const { user } = useUser();
+  const { user, loading } = useUser();
   const xpPoints = useProgressStore((s) => s.xpPoints);
   const currentStreak = useProgressStore((s) => s.currentStreak);
   const lessonProgress = useProgressStore((s) => s.lessonProgress);
@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 {getGreeting()}
               </p>
               <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-white sm:text-4xl">
-                {isGuest ? "Guest 🎹" : displayName}
+                {loading ? "Loading…" : isGuest ? "Guest 🎹" : displayName}
               </h1>
               <p className="mt-1 text-sm text-zinc-500">
                 {isGuest ? "Start playing right away — no account needed" : "Ready for today&apos;s practice?"}
