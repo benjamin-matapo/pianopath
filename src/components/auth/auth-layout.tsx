@@ -18,10 +18,10 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
 
       <PianoKeysMotif />
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-16 sm:px-6">
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-16">
         <Link
           href="/"
-          className="mb-10 flex items-center gap-2 text-sm font-medium tracking-[0.2em] text-amber-400/90 uppercase transition-colors hover:text-amber-300"
+          className="mb-6 flex min-h-11 items-center gap-2 text-sm font-medium tracking-[0.2em] text-amber-400/90 uppercase transition-colors hover:text-amber-300 sm:mb-10"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.8)]" />
           PianoPath
@@ -35,7 +35,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
             <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>
           </div>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-8">
             {children}
           </div>
 

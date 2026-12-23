@@ -150,7 +150,7 @@ export function SheetMusicRenderer({
   return (
     <div
       ref={containerRef}
-      className={`min-h-[200px] overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl ${className}`}
+      className={`min-h-[200px] w-full min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl ${className}`}
     />
   );
 }

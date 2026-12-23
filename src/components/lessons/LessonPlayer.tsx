@@ -57,13 +57,13 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-8">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-6 p-4 sm:p-8">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-white sm:text-3xl">{lesson.title}</h1>
           <p className="mt-1 text-sm text-zinc-400">{lesson.description}</p>
         </div>
-        <span className="rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-400">
+        <span className="shrink-0 rounded-full bg-zinc-800 px-3 py-1 text-xs font-medium text-zinc-400">
           {currentSection + 1} / {sections.length}
         </span>
       </div>
@@ -73,15 +73,19 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
           <button
             key={i}
             onClick={() => setCurrentSection(i)}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${
-              completedSections.has(i)
-                ? "bg-emerald-500"
-                : i === currentSection
-                  ? "bg-amber-500"
-                  : "bg-zinc-700"
-            }`}
+            className="flex min-h-11 flex-1 items-center px-0.5"
             aria-label={`Go to section ${i + 1}`}
-          />
+          >
+            <span
+              className={`h-1.5 w-full rounded-full transition-colors ${
+                completedSections.has(i)
+                  ? "bg-emerald-500"
+                  : i === currentSection
+                    ? "bg-amber-500"
+                    : "bg-zinc-700"
+              }`}
+            />
+          </button>
         ))}
       </div>
 
@@ -101,7 +105,7 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
         <button
           onClick={handlePrev}
           disabled={currentSection === 0}
-          className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Previous
         </button>
@@ -120,7 +124,7 @@ export function LessonPlayer({ slug }: LessonPlayerProps) {
         <button
           onClick={handleNext}
           disabled={currentSection === sections.length - 1}
-          className="rounded-xl bg-amber-500 px-6 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="min-h-11 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-900/30 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40 sm:px-6"
         >
           {currentSection === sections.length - 1 ? "Finish" : "Next"}
         </button>
@@ -177,7 +181,7 @@ function SectionRenderer({
         key={section.title}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 backdrop-blur-xl"
+        className="space-y-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6"
       >
         <h2 className="text-lg font-semibold text-white">{section.title}</h2>
         <p className="leading-relaxed text-zinc-300">{section.body}</p>
@@ -189,7 +193,7 @@ function SectionRenderer({
         )}
         <button
           onClick={onComplete}
-          className="mt-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+          className="mt-2 min-h-11 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
         >
           Mark as Read
         </button>
@@ -205,7 +209,7 @@ function SectionRenderer({
         animate={{ opacity: 1, y: 0 }}
         className="space-y-4"
       >
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 backdrop-blur-xl">
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6">
           <h2 className="text-lg font-semibold text-white">{section.title}</h2>
           <p className="mt-1 text-sm text-zinc-400">{section.description}</p>
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
@@ -237,7 +241,7 @@ function SectionRenderer({
         {!micEnabled && (
           <button
             onClick={() => setMicEnabled(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 py-3 text-sm text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-300"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 py-3 text-sm text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-300"
           >
             <Loader2 className="h-4 w-4" />
             Enable Mic Detection
@@ -255,9 +259,9 @@ function SectionRenderer({
         animate={{ opacity: 1, y: 0 }}
         className="space-y-4"
       >
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-lg font-semibold text-white">{section.title}</h2>
               <p className="text-sm text-zinc-400">{section.composer}</p>
             </div>
@@ -265,7 +269,7 @@ function SectionRenderer({
               ♩ = {section.bpm}
             </span>
           </div>
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-4 flex max-w-full flex-wrap gap-1.5">
             {section.notes.map((n, i) => (
               <span
                 key={i}
@@ -315,18 +319,18 @@ function SectionRenderer({
         animate={{ opacity: 1, y: 0 }}
         className="space-y-4"
       >
-        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-lg font-semibold text-white">{exerciseSection.title}</h2>
               <p className="text-sm text-zinc-400">{exerciseSection.description}</p>
             </div>
-            <span className="text-sm text-zinc-500">
+            <span className="shrink-0 text-sm text-zinc-500">
               {exerciseStep + 1} / {exerciseSection.noteSequence.length}
             </span>
           </div>
 
-          <div className="mt-4 flex gap-1.5">
+          <div className="mt-4 flex max-w-full flex-wrap gap-1.5">
             {exerciseSection.noteSequence.map((n, i) => (
               <span
                 key={i}
