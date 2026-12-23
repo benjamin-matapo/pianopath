@@ -154,7 +154,7 @@ export default function DashboardPage() {
   const lessonProgress = useProgressStore((s) => s.lessonProgress);
   const heatmap = useMemo(() => generateHeatmapData(), []);
   const isGuest = !user;
-  const displayName = user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? "Pianist";
+  const displayName = user?.displayName ?? user?.email?.split("@")[0] ?? "Pianist";
 
   return (
     <motion.div

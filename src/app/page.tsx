@@ -39,6 +39,12 @@ export default function Home() {
             Create Account
           </Link>
         </div>
+        <Link
+          href="/app/dashboard"
+          className="mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-zinc-300 underline-offset-4 transition hover:text-white hover:underline"
+        >
+          Continue as guest
+        </Link>
       </div>
     </div>
   );

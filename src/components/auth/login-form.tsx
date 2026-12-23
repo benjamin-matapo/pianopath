@@ -7,8 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
-import { createClient } from "@/lib/supabase/client";
 import { getAuthErrorMessage } from "@/utils/auth-errors";
+import { useUser } from "@/hooks/useUser";
 
 const formVariants = {
   hidden: { opacity: 0 },
@@ -54,13 +54,11 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/app/dashboard";
-  const callbackError = searchParams.get("error");
+  const { signIn, signInGoogle } = useUser();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(
-    callbackError ? getAuthErrorMessage(callbackError) : null,
-  );
+  const [error, setError] = useState<string | null>(null);
   const [loadingAction, setLoadingAction] = useState<"email" | "google" | null>(
     null,
   );
@@ -72,35 +70,25 @@ export function LoginForm() {
     setError(null);
     setLoadingAction("email");
 
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (signInError) {
+    try {
+      await signIn(email, password);
+      router.push(next);
+      router.refresh();
+    } catch (signInError) {
       setError(getAuthErrorMessage(signInError));
       setLoadingAction(null);
-      return;
     }
-
-    router.push(next);
-    router.refresh();
   }
 
   async function handleGoogleLogin() {
     setError(null);
     setLoadingAction("google");
 
-    const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo },
-    });
-
-    if (oauthError) {
+    try {
+      await signInGoogle();
+      router.push(next);
+      router.refresh();
+    } catch (oauthError) {
       setError(getAuthErrorMessage(oauthError));
       setLoadingAction(null);
     }
@@ -119,6 +107,14 @@ export function LoginForm() {
           >
             Create an account
           </Link>
+          <span className="mt-2 block">
+            <Link
+              href="/app/dashboard"
+              className="inline-flex min-h-11 items-center font-medium text-zinc-300 transition-colors hover:text-white"
+            >
+              Continue as guest
+            </Link>
+          </span>
         </>
       }
     >
